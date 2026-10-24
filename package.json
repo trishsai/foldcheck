@@ -1,1 +1,17 @@
-{"name":"foldcheck","version":"1.0.0","private":true,"type":"module","scripts":{"start":"npx --yes serve .","test":"node --test"}}
+{
+  "name": "foldcheck",
+  "version": "1.0.0",
+  "description": "A browser-local studio that stress-tests static HTML at every width and against difficult content.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Trishanth Ghattamaneni",
+  "repository": { "type": "git", "url": "git+https://github.com/trishsai/foldcheck.git" },
+  "homepage": "https://foldcheck.vercel.app",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test",
+    "check": "node --check src/core.js && node --check src/app.js && node --test"
+  }
+}

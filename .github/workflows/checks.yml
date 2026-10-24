@@ -11,4 +11,5 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: node --check src/core.js
       - run: node --check src/app.js
