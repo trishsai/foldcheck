@@ -37,7 +37,7 @@ Serve the repository with any static HTTP server.
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000 and choose a scenario. You can also select a local HTML file. Scripts and external resources are disabled in the sandboxed preview. Files are processed in the browser and never uploaded.
+Open http://localhost:8000 and choose a scenario. You can also open a local HTML file together with its CSS files. Scripts and external resources are disabled in the sandboxed preview. Files are processed in the browser and never uploaded.
 
 Tests use Node's built-in runner (Node 20 or newer, no install step):
 
@@ -50,7 +50,7 @@ The unit tests cover the scenario transforms' metadata, overflow and clipping de
 
 ## Scope
 
-Foldcheck is a lightweight static HTML prototype. External stylesheets, remote images and scripts are not loaded (the preview lists what was skipped), so uploaded pages should carry their CSS inline. The 200% text scenario doubles px/pt `font-size` values and the root size; `font` shorthand and percentage root sizes are not scaled. It does not crawl live URLs or execute application JavaScript. Try fixes uses generic CSS and may not fully fix every page. Its checks are heuristics and do not establish accessibility compliance. Review findings manually.
+Foldcheck is a lightweight static HTML prototype. Remote images and scripts are not loaded, and the preview lists what was skipped. If a page links to a stylesheet, open that file along with it. Until then Foldcheck gives no verdict, because the layout it would measure isn't the real one. A page that builds its layout with JavaScript is measured as it looks without it. The 200% text scenario doubles px/pt `font-size` values and the root size; `font` shorthand and percentage root sizes are not scaled. It does not crawl live URLs or execute application JavaScript. Try fixes uses generic CSS and may not fully fix every page. Its checks are heuristics and do not establish accessibility compliance. Review findings manually.
 
 ## Structure
 

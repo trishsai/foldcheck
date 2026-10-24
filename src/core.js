@@ -3,12 +3,29 @@ export function scaleFontSizes(css, factor = 2) {
   return css.replace(/(font-size\s*:\s*)([^;}]+)/gi, (_, head, value) =>
     head + value.replace(/(\d*\.?\d+)(px|pt)\b/gi, (__, n, unit) => +(parseFloat(n) * factor).toFixed(2) + unit));
 }
-export function transform(html, scenario, notes = []) {
+const fileOf = href => { try { return decodeURIComponent(new URL(href, 'https://x.invalid/').pathname.split('/').pop()).toLowerCase(); } catch { return ''; } };
+/** The stylesheets a page links to, by file name. Without them the page has no real layout to measure. */
+export const linkedSheets = html => [...new Set([...String(html).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b[^>]*>/gi)].map(m => m[0])
+  .filter(tag => /\brel\s*=\s*("[^"]*\bstylesheet\b[^"]*"|'[^']*\bstylesheet\b[^']*'|stylesheet\b)/i.test(tag) && !/\bmedia\s*=\s*["']?print\b/i.test(tag) && !/\bdisabled\b/i.test(tag))
+  .map(tag => tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)).filter(Boolean).map(m => m[1] ?? m[2] ?? m[3]).map(fileOf).filter(Boolean))];
+/** Font files change how text looks, not whether the page's own layout was loaded. */
+const fontSheet = href => /^(https?:)?\/\/(fonts\.googleapis\.com|use\.typekit\.net|fonts\.bunny\.net)\//i.test(href || '');
+export const missingSheets = (html, sheets = {}) => linkedSheets(String(html).replace(/<link\b[^>]*(fonts\.googleapis\.com|use\.typekit\.net|fonts\.bunny\.net)[^>]*>/gi, '')).filter(name => !(name in sheets));
+
+export function transform(html, scenario, notes = [], sheets = {}) {
   if (!scenarios.includes(scenario)) throw new Error('Unknown scenario');
   const doc = new DOMParser().parseFromString(html,'text/html');
   const removed = doc.querySelectorAll('script,iframe,object,embed,link,base,meta[http-equiv]');
-  const external = [...doc.querySelectorAll('link[rel~="stylesheet"],link[rel~="preload"]')].length;
-  if (external) notes.push(external + ' external stylesheet' + (external > 1 ? 's' : '') + ' not loaded; preview shows inline styles only');
+  let fonts = 0; const lost = new Set();
+  doc.querySelectorAll('link[rel~="stylesheet"]').forEach(link => {
+    const href = link.getAttribute('href') || '', name = fileOf(href);
+    if (Object.hasOwn(sheets, name)) {
+      const style = doc.createElement('style'); if (link.media) style.media = link.media;
+      style.textContent = sheets[name].replace(/@import[^;]+;/gi, ''); link.replaceWith(style);
+    } else if (fontSheet(href)) fonts++; else if (name) lost.add(name);
+  });
+  if (lost.size) notes.push('Missing stylesheet' + (lost.size > 1 ? 's' : '') + ': ' + [...lost].join(', '));
+  if (fonts) notes.push('web fonts not loaded; text is measured in a fallback font');
   const scripts = doc.querySelectorAll('script').length;
   if (scripts) notes.push(scripts + ' script' + (scripts > 1 ? 's' : '') + ' disabled');
   removed.forEach(n=>n.remove());
@@ -55,6 +72,28 @@ export function describeElement(el) {
   return self;
 }
 
+/** Text kept for screen readers on purpose: a box of a pixel or so, or one clipped away to nothing. It isn't cut off by mistake. */
+export const visuallyHidden = (el, css) => {
+  if (css.display !== 'inline' && el.clientWidth <= 1 && el.clientHeight <= 1 && hides(css.overflowX)) return true;
+  if (!/absolute|fixed/.test(css.position || '')) return false;
+  const inset = /^inset\((\d+(?:\.\d+)?)%/.exec(css.clipPath || '');
+  return (inset && +inset[1] >= 50) || /^rect\((0px|1px)?,? ?(0px|1px),? ?(0px|1px),? ?(0px|1px)\)$/.test(css.clip || '');
+};
+/** Whether hiding what sticks out sideways loses words or controls. A picture that bleeds off the edge is usually meant to. */
+const losesText = el => {
+  if (!el.childNodes || !el.querySelectorAll || !el.getBoundingClientRect) return true;
+  const box = el.getBoundingClientRect(), out = r => r.width > 0 && r.height > 0 && (r.right > box.right + 2 || r.left < box.left - 2);
+  if (!el.querySelector('*')) return true;
+  const doc = el.ownerDocument, range = doc.createRange(), walk = doc.createTreeWalker(el, 4), win = doc.defaultView;
+  while (walk.nextNode()) {
+    const node = walk.currentNode; if (!node.nodeValue.trim()) continue;
+    range.selectNodeContents(node); if (!out(range.getBoundingClientRect())) continue;
+    const css = win.getComputedStyle(node.parentElement); if (css.visibility === 'hidden' || css.opacity === '0') continue;
+    let p = node.parentElement, hidden = false; while (p && p !== el) { if (visuallyHidden(p, win.getComputedStyle(p))) { hidden = true; break; } p = p.parentElement; }
+    if (!hidden) return true;
+  }
+  return [...el.querySelectorAll('input,select,textarea,button')].some(n => out(n.getBoundingClientRect()));
+};
 const hides = v => v === 'hidden' || v === 'clip';
 const tagFix = el => ({
   IMG: 'Give the image max-width: 100%; height: auto.',
@@ -79,7 +118,8 @@ export function inspect(doc) {
   const boxOut = [], spills = [], clips = [];
   for (const el of doc.querySelectorAll('body *')) {
     const css = doc.defaultView.getComputedStyle(el);
-    if (hides(css.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) { clips.push([el, 'x']); continue; }
+    if (visuallyHidden(el, css)) continue;
+    if (hides(css.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) { if (losesText(el)) clips.push([el, 'x']); continue; }
     if (hides(css.overflowY) && el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0 && (css.webkitLineClamp || 'none') === 'none' && (el.textContent || '').trim()) { clips.push([el, 'y']); continue; }
     if (pageOver && typeof el.getBoundingClientRect === 'function') {
       const r = el.getBoundingClientRect(), pr = el.parentElement?.getBoundingClientRect?.();

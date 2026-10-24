@@ -1,6 +1,10 @@
-import { transform, inspect, audit, breakpoints, suggestFixes, fixCss, aiPrompt, scenarios, scenarioInfo, playwrightSpec } from './core.js';
+import { missingSheets, transform as prepare, inspect, audit, breakpoints, suggestFixes, fixCss, aiPrompt, scenarios, scenarioInfo, playwrightSpec } from './core.js';
 
 const $ = id => document.getElementById(id);
+// Every preview of a page uses the stylesheets that were opened with it.
+const transform = (html, scenario, notes) => prepare(html, scenario, notes, state.sheets);
+/** Stylesheets the page needs and doesn't have. While any are missing there is no verdict, because the layout isn't the real one. */
+const missing = () => state.missing;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const MIN = 280, MAX = 1600, PRESETS = [320, 390, 768, 1280];
 const DEFAULT_BP = [320, 390, 480, 640, 768, 1024, 1280, 1440];
@@ -15,7 +19,7 @@ const overlay = $('overlay'), probe = $('probe'), probe2 = $('probe2'), dock = $
 const studio = $('studio'), prog = $('progress');
 const STEP = 16, LAND = { 320: 568, 390: 844, 768: 1024, 1280: 800 };
 
-const state = { html: sample, fileName: 'Northstar sample', scenario: 'default', findings: [], advice: [], bps: [], patched: false, before: 0, notes: [], sweep: {}, open: -1, hover: -1, showAll: false, map: [], rotFrom: null, rotTo: null };
+const state = { sheets: {}, missing: [], html: sample, fileName: 'Northstar sample', scenario: 'default', findings: [], advice: [], bps: [], patched: false, before: 0, notes: [], sweep: {}, open: -1, hover: -1, showAll: false, map: [], rotFrom: null, rotTo: null };
 const view = { w: 390, tw: 390, s: 1, ts: 1, vw: 0, h: 800, dragging: false };
 
 /* ---------- helpers ---------- */
@@ -236,10 +240,10 @@ function inspectNow({ quiet = false } = {}) {
   const d = frame.contentDocument; if (!d?.body) return;
   const keyOf = f => f.kind + '|' + f.element;
   const openKey = allF()[state.open] && keyOf(allF()[state.open]);
-  state.findings = inspect(d); state.advice = audit(d);
+  state.findings = missing().length ? [] : inspect(d); state.advice = missing().length ? [] : audit(d);
   state.open = openKey ? allF().findIndex(f => keyOf(f) === openKey) : -1;
   const over = d.documentElement.scrollWidth - d.documentElement.clientWidth;
-  const bleed = $('bleed'); bleed.classList.toggle('on', over > 1); $('bleedTag').textContent = '+' + Math.max(0, Math.round(over)) + ' px';
+  const bleed = $('bleed'); bleed.classList.toggle('on', over > 1 && !missing().length); $('bleedTag').textContent = '+' + Math.max(0, Math.round(over)) + ' px';
   const sig = allF().map(f => f.kind + f.element + f.detail).join('~') + state.patched + state.scenario + Math.round(view.tw) + notes.join();
   if (sig !== lastSig) { lastSig = sig; renderPanel(); }
   if (!state.patched) { state.sweep[state.scenario] = state.findings.length; paintBadges(); }
@@ -266,7 +270,14 @@ function renderPanel() {
   $('notes').replaceChildren(...notes.map(t => el('li', '', t.charAt(0).toUpperCase() + t.slice(1))));
   $('empty').hidden = n > 0;
   $('showAll').hidden = n === 0;
-  if (!n) {
+  if (missing().length) {
+    const one = missing().length === 1;
+    orb.dataset.state = 'idle'; orb.style.animation = 'none';
+    $('verdict').textContent = `Can’t judge this yet`;
+    $('verdictSub').textContent = `Its stylesheet${one ? ' is' : 's are'} missing`;
+    $('emptyTitle').textContent = one ? 'Add the stylesheet' : 'Add the stylesheets';
+    $('emptyBody').textContent = `This page gets its layout from ${missing().join(', ')}. Choose Open files and add ${one ? 'it' : 'them'}, then the checks will run.`;
+  } else if (!n) {
     const bad = scenarios.filter(s => state.sweep[s] > 0);
     $('emptyTitle').textContent = 'No overflow or clipping';
     $('emptyBody').textContent = bad.length ? `Still breaks in ${bad.map(s => scenarioInfo[s].label.toLowerCase()).join(', ')}. Try that scenario.` : 'Try narrower widths or drag the edge of the frame.';
@@ -354,8 +365,8 @@ dock.addEventListener('click', e => { const b = e.target.closest('button'); if (
 roving(dock, b => setScenario(b.dataset.s));
 function paintBadges() {
   dock.querySelectorAll('button').forEach(b => {
-    const n = state.sweep[b.dataset.s], badge = b.querySelector('.badge');
-    if (n == null) { badge.classList.remove('show'); return; }
+    const n = missing().length ? null : state.sweep[b.dataset.s], badge = b.querySelector('.badge');
+    if (n == null) { b.setAttribute('aria-label', scenarioInfo[b.dataset.s].label); badge.classList.remove('show'); return; }
     badge.textContent = n ? n : '✓'; badge.classList.toggle('ok', !n); badge.classList.add('show');
     b.setAttribute('aria-label', `${scenarioInfo[b.dataset.s].label}: ${n ? n + (n === 1 ? ' issue' : ' issues') : 'no issues'}`);
   });
@@ -370,6 +381,7 @@ function scheduleSweep(reset) {
 const loadProbe = src => new Promise(res => { probe.addEventListener('load', res, { once: true }); probe.srcdoc = src; });
 async function runSweep() {
   const tok = ++sweepTok, w = Math.round(view.tw), html = state.html;
+  if (missing().length) { state.sweep = {}; dock.classList.remove('stale'); paintBadges(); return; }
   probe.style.width = w + 'px';
   const next = {};
   for (const s of scenarios) {
@@ -383,13 +395,24 @@ async function runSweep() {
 }
 
 /* ---------- files ---------- */
-async function loadFile(f) {
-  if (!f) return;
+const isCss = f => /\.css$/i.test(f.name) || f.type === 'text/css';
+/** Opens a page with its stylesheets. Stylesheets on their own are added to the page that is already open. */
+async function loadFiles(list) {
+  const files = [...(list || [])], css = files.filter(isCss), page = files.find(f => !isCss(f));
+  if (!files.length) return;
+  const big = css.find(f => f.size > 2e6); if (big) { toast(`“${big.name}” is ${(big.size / 1e6).toFixed(1)} MB. Choose CSS files under 2 MB.`, true); return; }
+  const read = Object.fromEntries(await Promise.all(css.map(async f => [f.name.toLowerCase(), await f.text()])));
+  if (page) { await loadFile(page, read); return; }
+  if (state.html === sample) { toast('Open the HTML page together with its CSS.', true); return; }
+  state.sheets = { ...state.sheets, ...read }; state.missing = missingSheets(state.html, state.sheets);
+  state.sweep = {}; state.open = -1; paintBadges(); const p = nextLoad(); render(); await p; toast('Added ' + css.map(f => f.name).join(', '));
+}
+async function loadFile(f, sheets = {}) {
   if (!/\.html?$/i.test(f.name) && !/html/.test(f.type)) { toast(`“${f.name}” isn’t an HTML file. Choose a .html or .htm file.`, true); return; }
   if (f.size > 2e6) { toast(`“${f.name}” is ${(f.size / 1e6).toFixed(1)} MB. Choose an HTML file under 2 MB.`, true); return; }
   const text = await f.text();
   if (!/<[a-z!][\s\S]*>/i.test(text)) { toast(`“${f.name}” has no HTML tags to render.`, true); return; }
-  state.html = text; state.fileName = f.name; $('fileName').textContent = f.name; $('chromeLabel').textContent = f.name;
+  state.html = text; state.sheets = sheets; state.missing = missingSheets(text, sheets); state.fileName = f.name; $('fileName').textContent = f.name; $('chromeLabel').textContent = f.name;
   state.sweep = {}; state.open = -1; paintBadges(); const p = nextLoad(); render(); await p; toast('Loaded ' + f.name);
 }
 async function feedback(btn, work, min = 420) {
@@ -402,9 +425,9 @@ async function feedback(btn, work, min = 420) {
   }
 }
 $('open').onclick = () => $('file').click();
-$('file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await feedback($('open'), () => loadFile(f)); });
+$('file').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) await feedback($('open'), () => loadFiles(files)); });
 $('reset').onclick = () => feedback($('reset'), () => {
-  state.html = sample; state.fileName = 'Northstar sample'; $('fileName').textContent = state.fileName; state.sweep = {};
+  state.html = sample; state.sheets = {}; state.missing = []; state.fileName = 'Northstar sample'; $('fileName').textContent = state.fileName; state.sweep = {};
   state.scenario = 'default'; markScenario('default'); placeThumb(dock, dock.querySelector('[aria-checked=true]')); setWidth(390);
   const p = nextLoad(); render(); return p;
 }, 380);
@@ -419,7 +442,7 @@ let dragDepth = 0;
 addEventListener('dragenter', e => { if (e.dataTransfer?.types?.includes('Files')) { dragDepth++; $('drop').hidden = false; } });
 addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').hidden = true; } });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('drop').hidden = true; loadFile(e.dataTransfer?.files?.[0]); });
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('drop').hidden = true; loadFiles(e.dataTransfer?.files); });
 
 /* ---------- exports ---------- */
 function download(name, text, type) {
@@ -427,7 +450,7 @@ function download(name, text, type) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('exportJson').onclick = () => feedback($('exportJson'), () => {
-  const report = { tool: 'foldcheck', file: state.fileName, viewport: Math.round(view.tw), scenario: state.scenario, notes, findings: state.findings, advice: state.advice, breakpoints: state.bps, scenarios: state.sweep, widthMap: state.map.map(m => ({ width: m.w, issues: m.n })) };
+  const report = { tool: 'foldcheck', file: state.fileName, viewport: Math.round(view.tw), scenario: state.scenario, judged: !missing().length, missingStylesheets: missing(), notes, findings: state.findings, advice: state.advice, breakpoints: state.bps, scenarios: state.sweep, widthMap: state.map.map(m => ({ width: m.w, issues: m.n })) };
   download('foldcheck-report.json', JSON.stringify(report, null, 2), 'application/json'); toast('Report saved');
 });
 $('exportSpec').onclick = () => feedback($('exportSpec'), () => {
@@ -445,6 +468,7 @@ function scheduleScan() { clearTimeout(scanT); wmEl.classList.add('scanning'); $
 const loadProbe2 = src => new Promise(res => { probe2.addEventListener('load', res, { once: true }); probe2.srcdoc = src; });
 async function runScan() {
   const tok = ++scanTok; let src;
+  if (missing().length) { state.map = []; paintMap(); return; }
   try { src = transform(state.html, state.scenario); } catch { return; }
   await loadProbe2(src); if (tok !== scanTok) return;
   const d = probe2.contentDocument, out = [];
@@ -456,6 +480,7 @@ async function runScan() {
   state.map = out; paintMap();
 }
 function paintMap() {
+  if (!state.map.length) { wmStrip.replaceChildren($('wmMarker')); wmEl.classList.remove('scanning'); $('wmSum').textContent = 'Waiting for the stylesheet'; wmStrip.setAttribute('aria-label', 'Not scanned. The page’s stylesheet is missing.'); placeMarker(); return; }
   const cells = state.map.map((m, i) => { const c = el('i', 'wm-cell' + (m.n ? ' bad' : '')); c.style.setProperty('--i', i); return c; });
   wmStrip.replaceChildren(...cells, $('wmMarker'));
   wmEl.classList.remove('scanning');

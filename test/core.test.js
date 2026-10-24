@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenarios,scenarioInfo,inspect,scaleFontSizes,describeElement,playwrightSpec,breakpoints,audit,suggestFixes,fixCss,aiPrompt} from '../src/core.js';
+import {scenarios,scenarioInfo,inspect,linkedSheets,missingSheets,visuallyHidden,scaleFontSizes,describeElement,playwrightSpec,breakpoints,audit,suggestFixes,fixCss,aiPrompt} from '../src/core.js';
 test('scenarios are unique, documented and include accessibility stress cases',()=>{
  assert.equal(new Set(scenarios).size,scenarios.length);
  for(const s of ['long','rtl','zoom','images']) assert.ok(scenarios.includes(s));
@@ -60,4 +60,21 @@ test('fixes dedupe by element, produce css and a prompt with the facts',()=>{
  const css=fixCss(fx);assert.match(css,/nav > b \{\n  max-width: 100%;/);
  const p=aiPrompt({file:'a.html',width:390,scenario:'Original',findings:fs,css,widths:'Issues below 568 px'});
  assert.match(p,/390px/);assert.match(p,/nav > b/);assert.match(p,/Issues below 568 px/);
+});
+
+test('knows which stylesheets a page needs, and which are missing',()=>{
+ const html='<link rel="preload" href="/a.css" as="style"><link rel=stylesheet href=/assets/main-1f.css?v=2><link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet"><link rel="stylesheet" media="print" href="print.css"><!-- <link rel="stylesheet" href="old.css"> --><link rel="icon" href="x.svg">';
+ assert.ok(linkedSheets(html).includes('main-1f.css'));
+ assert.deepEqual(missingSheets(html),['main-1f.css']);
+ assert.deepEqual(missingSheets(html,{'main-1f.css':'body{}'}),[]);
+ assert.deepEqual(missingSheets('<style>p{}</style><p>x'),[]);
+});
+test('text hidden for screen readers is not reported as cut off',()=>{
+ assert.ok(visuallyHidden({clientWidth:1,clientHeight:1},{overflowX:'hidden'}));
+ assert.ok(visuallyHidden({clientWidth:80,clientHeight:20},{position:'absolute',clipPath:'inset(50%)'}));
+ assert.ok(!visuallyHidden({clientWidth:0,clientHeight:0},{display:'inline',overflowX:'visible'}));
+ assert.ok(!visuallyHidden({clientWidth:80,clientHeight:20},{position:'static',clipPath:'none'}));
+ const el={id:'sr',scrollWidth:150,clientWidth:1,scrollHeight:20,clientHeight:1};
+ const doc={documentElement:{scrollWidth:390,clientWidth:390},querySelectorAll:()=>[el],defaultView:{getComputedStyle:()=>({overflowX:'hidden',position:'absolute'})}};
+ assert.deepEqual(inspect(doc),[]);
 });
