@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f5ef"><title>Foldcheck — responsive layout lab</title><link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt="">Foldcheck</a><span class="version">LAB / 01</span><a class="repo" href="https://github.com/trishsai/foldcheck">GitHub ↗</a></header>
+<main>
+<section class="intro"><div class="eyebrow"><i></i> RESPONSIVE QUALITY LAB</div><h1>Find the breaking point.</h1><p>Stress-test a layout with real-world content, screen sizes and accessibility settings.</p></section>
+<section class="workspace" aria-label="Layout testing workspace">
+<aside class="controls"><div class="panel-head"><span class="num">01</span><h2>Test settings</h2></div>
+<label for="size">Viewport</label><select id="size"><option value="390">Phone · 390 px</option><option value="320">Small phone · 320 px</option><option value="768">Tablet · 768 px</option><option value="1280">Desktop · 1280 px</option></select>
+<label for="scenario">Content scenario</label><select id="scenario"><option value="default">Original content</option><option value="long">Expanded text</option><option value="unbroken">Long unbroken strings</option><option value="rtl">Right to left</option><option value="zoom">200% text size</option><option value="images">Missing images</option></select>
+<label for="file">Your HTML file</label><input id="file" type="file" accept=".html,.htm,text/html"><button id="reset" class="secondary">Reset sample</button>
+<p class="hint">Files stay in this browser. Scripts are disabled in the preview.</p>
+</aside>
+<div class="preview"><div class="panel-head"><span class="num">02</span><h2>Live preview</h2><span id="width" class="pill">390 px</span></div>
+<div class="stage"><iframe id="frame" title="Sandboxed responsive layout preview" sandbox="allow-same-origin"></iframe></div>
+</div></section>
+<section class="results"><div class="panel-head"><span class="num">03</span><h2>Layout findings</h2><div class="actions"><button id="spec" class="secondary">Export test ↓</button> <button id="export" class="secondary">Export report ↓</button></div></div>
+<p id="status" role="status" aria-live="polite">Checking preview…</p><ul id="findings"></ul>
+<p class="hint">Checks flag horizontal overflow and clipped text. Review findings manually for visual and accessibility issues.</p></section>
+</main><footer>Foldcheck · Open-source browser lab · MIT</footer><script type="module" src="src/app.js"></script></body></html>
