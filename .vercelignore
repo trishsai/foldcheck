@@ -1,0 +1,5 @@
+._*
+**/._*
+.env*
+.git
+node_modules
