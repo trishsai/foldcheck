@@ -1,21 +1,128 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f5ef"><title>Foldcheck — responsive layout lab</title><link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e6e8f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1018" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Foldcheck is a browser-local studio that stress-tests HTML layouts across viewports and difficult content.">
+<title>Foldcheck — responsive testing studio</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
 <body>
-<header><a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt="">Foldcheck</a><span class="version">WORKBENCH / 01</span><a class="repo" href="https://github.com/trishsai/foldcheck">GitHub ↗</a></header>
-<main>
-<section class="intro"><div class="eyebrow"><i></i> RESPONSIVE QUALITY LAB</div><h1>Layout workbench</h1><p>Stress-test a layout with real-world content, screen sizes and accessibility settings.</p></section>
-<div class="facts"><span>Browser-local</span><span>6 stress scenarios</span><span>JSON + Playwright export</span></div>
-<section class="workspace" aria-label="Layout testing workspace">
-<aside class="controls"><div class="panel-head"><span class="num">01</span><h2>Test settings</h2></div>
-<label for="size">Viewport</label><select id="size"><option value="390">Phone · 390 px</option><option value="320">Small phone · 320 px</option><option value="768">Tablet · 768 px</option><option value="1280">Desktop · 1280 px</option></select>
-<label for="scenario">Content scenario</label><select id="scenario"><option value="default">Original content</option><option value="long">Expanded text</option><option value="unbroken">Long unbroken strings</option><option value="rtl">Right to left</option><option value="zoom">200% text size</option><option value="images">Missing images</option></select>
-<label for="file">Your HTML file</label><input id="file" type="file" accept=".html,.htm,text/html"><button id="reset" class="secondary">Reset sample</button>
-<p class="hint">Files stay in this browser. Scripts are disabled in the preview.</p>
-</aside>
-<div class="preview"><div class="panel-head"><span class="num">02</span><h2>Live preview</h2><span id="width" class="pill">390 px</span></div>
-<div class="stage"><iframe id="frame" title="Sandboxed responsive layout preview" sandbox="allow-same-origin"></iframe></div>
-</div></section>
-<section class="results"><div class="panel-head"><span class="num">03</span><h2>Layout findings</h2><div class="actions"><button id="spec" class="secondary">Export test ↓</button> <button id="export" class="secondary">Export report ↓</button></div></div>
-<p id="status" role="status" aria-live="polite">Checking preview…</p><ul id="findings"></ul>
-<p class="hint">Checks flag horizontal overflow and clipped text. Review findings manually for visual and accessibility issues.</p></section>
-</main><footer>Foldcheck · Open-source browser lab · MIT</footer><script type="module" src="src/app.js"></script></body></html>
+<a class="skip" href="#canvas">Skip to preview</a>
+<div class="app">
+  <header class="bar glass">
+    <a class="brand" href="./" aria-label="Foldcheck home">
+      <svg class="mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect width="40" height="40" rx="11" class="m-bg"/><path d="M12 8h12.5l6.5 6.5V30a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#fff"/><path d="M24.5 8v4.5a2 2 0 0 0 2 2H31z" fill="#aab2ff"/><path d="M14.5 22v6M25.5 22v6M14.5 25h11" fill="none" stroke="#f2461f" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="wordmark" translate="no">Foldcheck</span>
+    </a>
+    <span class="file" title="Page under test"><span class="file-dot" aria-hidden="true"></span><span id="fileName">Northstar sample</span></span>
+
+    <div class="viewport" role="group" aria-label="Viewport">
+      <div class="seg" id="presets" role="radiogroup" aria-label="Viewport presets">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" data-w="320" aria-checked="false" tabindex="-1"><b>320</b><small>Small phone</small></button>
+        <button type="button" role="radio" data-w="390" aria-checked="true"><b>390</b><small>Phone</small></button>
+        <button type="button" role="radio" data-w="768" aria-checked="false" tabindex="-1"><b>768</b><small>Tablet</small></button>
+        <button type="button" role="radio" data-w="1280" aria-checked="false" tabindex="-1"><b>1280</b><small>Laptop</small></button>
+      </div>
+      <button type="button" id="rotate" class="icon-btn" aria-label="Rotate viewport" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5.5" y="2.5" width="9" height="15" rx="2.5"/><path d="M8.5 14.5h3"/></svg></button>
+      <label class="wfield"><span class="sr">Custom width in pixels</span><input id="widthInput" type="number" min="280" max="1600" step="1" inputmode="numeric" value="390"><span aria-hidden="true">px</span></label>
+    </div>
+
+    <div class="bar-actions">
+      <button type="button" id="reset" class="btn quiet">Reset</button>
+      <button type="button" id="open" class="btn primary"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13.5v1A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>Open HTML</button>
+      <input id="file" class="sr" type="file" accept=".html,.htm,text/html" tabindex="-1" aria-label="Choose an HTML file">
+    </div>
+  </header>
+
+  <main class="studio" id="studio">
+    <h1 class="sr">Foldcheck responsive testing studio</h1>
+    <div class="work">
+    <section class="stage" id="stage" aria-label="Preview canvas">
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <canvas id="rulerTop" class="ruler ruler-top" aria-hidden="true"></canvas>
+      <canvas id="rulerLeft" class="ruler ruler-left" aria-hidden="true"></canvas>
+      <div class="ruler-corner" aria-hidden="true"></div>
+
+      <div class="canvas" id="canvas" tabindex="-1">
+        <div class="sizer" id="sizer">
+          <div class="device" id="device" data-kind="phone">
+            <span class="chrome-label" id="chromeLabel" aria-hidden="true">northstar.html</span>
+            <div class="screen" id="screen">
+              <iframe id="frame" title="Sandboxed preview of the page under test" sandbox="allow-same-origin" scrolling="no"></iframe>
+              <div class="overlay" id="overlay" aria-hidden="true"></div>
+              <div class="bleed" id="bleed" aria-hidden="true"><span id="bleedTag"></span></div>
+            </div>
+          </div>
+          <button type="button" class="grip" id="grip" role="slider" aria-label="Viewport width" aria-orientation="horizontal" aria-valuemin="280" aria-valuemax="1600" aria-valuenow="390" aria-valuetext="390 pixels"><span aria-hidden="true"></span></button>
+        </div>
+      </div>
+
+      <div class="drop" id="drop" hidden><div><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13.5v1A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg><strong>Drop to test this page</strong><span>HTML files only, up to 2 MB. Nothing leaves your browser.</span></div></div>
+      <div class="toast glass" id="toast" role="status" aria-live="polite" hidden></div>
+    </section>
+    <div class="dock-wrap">
+      <div class="dock glass" id="dock" role="radiogroup" aria-label="Content scenario">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" data-s="default" aria-checked="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="3"/><path d="M7 8h6M7 12h3.5"/></svg><span class="lbl">Original</span><i class="badge" aria-hidden="true"></i></button>
+        <button type="button" role="radio" data-s="long" aria-checked="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h8"/><path d="M14 13l2.5 2L14 17"/></svg><span class="lbl">Expanded text</span><i class="badge" aria-hidden="true"></i></button>
+        <button type="button" role="radio" data-s="unbroken" aria-checked="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M3 6.5v7M17 6.5v7"/></svg><span class="lbl">Unbroken strings</span><i class="badge" aria-hidden="true"></i></button>
+        <button type="button" role="radio" data-s="rtl" aria-checked="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 5H7M17 10H3M17 15h-6"/></svg><span class="lbl">Right to left</span><i class="badge" aria-hidden="true"></i></button>
+        <button type="button" role="radio" data-s="zoom" aria-checked="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 15.5l4-10 4 10M5 11.8h5"/><path d="M14.5 6v5M12 8.5h5"/></svg><span class="lbl">200% text</span><i class="badge" aria-hidden="true"></i></button>
+        <button type="button" role="radio" data-s="images" aria-checked="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="3"/><path d="M3.5 13.5l3.5-3 3 2.5M5 17L15 3"/></svg><span class="lbl">Missing images</span><i class="badge" aria-hidden="true"></i></button>
+      </div>
+      <p class="caption glass" id="caption"></p>
+    </div>
+    </div>
+
+    <aside class="inspector" aria-label="Findings">
+      <header class="verdict">
+        <span class="orb" id="orb" data-state="idle" aria-hidden="true"></span>
+        <div>
+          <h2 id="verdict">Checking…</h2>
+          <p id="verdictSub">Running layout checks</p>
+        </div>
+        <button type="button" id="showAll" class="chip-toggle" aria-pressed="false" hidden>Show all</button>
+      </header>
+      <section class="widthmap" id="widthmap" aria-label="Width map">
+        <div class="wm-head"><h3>Width map</h3><span class="wm-sum" id="wmSum" aria-live="polite">Scanning…</span></div>
+        <div class="wm-strip" id="wmStrip" role="img" aria-label="Which widths from 280 to 1600 pixels have layout issues. Use the viewport controls to change width."><span class="wm-marker" id="wmMarker"></span></div>
+        <div class="wm-scale" aria-hidden="true"><span>280</span><span>800</span><span>1600</span></div>
+        <div class="bp-row" id="bpRow" hidden><span class="bp-label">Your CSS breakpoints</span><div class="bp-chips" id="bpChips" role="group" aria-label="Breakpoints found in your CSS. Choose one to jump to that width."></div></div>
+      </section>
+      <div class="insp-body">
+        <div class="skeleton" id="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ul class="notes" id="notes" aria-label="Preview notes"></ul>
+        <ol class="findings" id="findings" aria-label="Layout findings"></ol>
+        <div class="empty" id="empty" hidden>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 8h26l12 12v32a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M40 8v8a4 4 0 0 0 4 4h8"/><path d="M22 36l7 7 14-15" class="tick"/></svg>
+          <h3 id="emptyTitle">Everything fits</h3>
+          <p id="emptyBody"></p>
+        </div>
+      </div>
+      <div class="tools" id="tools" hidden>
+        <button type="button" id="tryFix" class="btn sm" aria-pressed="false">Try fixes</button>
+        <button type="button" id="copyCss" class="btn sm">Copy CSS</button>
+        <button type="button" id="copyAi" class="btn sm">Copy for AI</button>
+      </div>
+      <footer class="insp-foot">
+        <div class="foot-actions">
+          <button type="button" id="exportJson" class="btn">Report <small>.json</small></button>
+          <button type="button" id="exportSpec" class="btn">Playwright <small>.spec.js</small></button>
+        </div>
+        <p class="legal">Browser-local · scripts disabled in the preview · <a href="https://github.com/trishsai/foldcheck">Source</a> · MIT</p>
+        <p class="keys" aria-label="Keyboard shortcuts"><kbd>1</kbd>–<kbd>6</kbd> scenario <kbd>[</kbd> <kbd>]</kbd> viewport <kbd>O</kbd> open</p>
+      </footer>
+    </aside>
+  </main>
+</div>
+<iframe id="probe2" class="probe" title="" aria-hidden="true" tabindex="-1" sandbox="allow-same-origin"></iframe>
+<iframe id="probe" class="probe" title="" aria-hidden="true" tabindex="-1" sandbox="allow-same-origin"></iframe>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
