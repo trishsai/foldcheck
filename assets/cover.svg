@@ -1,6 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Foldcheck responsive layout lab">
-<rect width="1000" height="300" rx="22" fill="#e7ecff"/><g fill="none" stroke="#c2cef8"><path d="M510 0v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300m30-300v300"/></g>
-<g font-family="Arial,sans-serif" fill="#202b4a"><text x="52" y="65" font-size="13" letter-spacing="3" fill="#2448e5">RESPONSIVE QUALITY LAB</text><text x="49" y="150" font-size="62" font-weight="700" letter-spacing="-3">Foldcheck</text><text x="52" y="200" font-size="22">Find the breaking point.</text></g>
-<g transform="translate(555 55)"><rect width="270" height="190" rx="15" fill="#fff" stroke="#a8b9f0" stroke-width="2"/><path d="M0 32h270" stroke="#d6def5"/><circle cx="17" cy="16" r="4" fill="#2448e5"/><circle cx="30" cy="16" r="4" fill="#a8b9f0"/><rect x="20" y="55" width="160" height="12" rx="6" fill="#2448e5"/><rect x="20" y="79" width="216" height="8" rx="4" fill="#d4dcf7"/><rect x="20" y="96" width="192" height="8" rx="4" fill="#d4dcf7"/><rect x="20" y="122" width="105" height="42" rx="9" fill="#d7f2a8"/></g>
-<g transform="translate(796 95)"><rect x="4" y="8" width="110" height="162" rx="17" fill="#a6b7eb"/><rect width="110" height="162" rx="17" fill="#fff" stroke="#a8b9f0" stroke-width="2"/><rect x="12" y="20" width="65" height="9" rx="4" fill="#2448e5"/><rect x="12" y="40" width="84" height="6" rx="3" fill="#d4dcf7"/><rect x="12" y="53" width="76" height="6" rx="3" fill="#d4dcf7"/><rect x="12" y="78" width="86" height="48" rx="8" fill="#d7f2a8"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Foldcheck: stress-test a page at every width">
+<defs>
+<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#b9bdd0"/></pattern>
+<linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#f2461f" stop-opacity="0"/><stop offset="1" stop-color="#f2461f" stop-opacity=".85"/></linearGradient>
+<clipPath id="screen"><rect x="722" y="58" width="150" height="206" rx="12"/></clipPath>
+</defs>
+<rect width="1000" height="300" rx="22" fill="#e6e8f0"/>
+<rect width="1000" height="300" rx="22" fill="url(#dots)"/>
+<g transform="translate(56 54) scale(1.5)"><rect width="40" height="40" rx="11" fill="#2b3df0"/><path d="M12 8h12.5l6.5 6.5V30a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#fff"/><path d="M24.5 8v4.5a2 2 0 0 0 2 2H31z" fill="#aab2ff"/><path d="M14.5 22v6M25.5 22v6M14.5 25h11" fill="none" stroke="#f2461f" stroke-width="2" stroke-linecap="round"/></g>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" fill="#161a33">
+<text x="56" y="176" font-size="64" font-weight="700" letter-spacing="-3">Foldcheck</text>
+<text x="58" y="216" font-size="22" fill="#4a5070">Find the width where your layout breaks.</text>
+<text x="58" y="248" font-size="14" fill="#2b3df0" font-weight="600" letter-spacing="1.5">STRESS TESTS · WIDTH MAP · MEASURED FIXES</text>
+</g>
+<rect x="710" y="46" width="174" height="230" rx="26" fill="#1b1d2e"/>
+<g clip-path="url(#screen)"><rect x="722" y="58" width="150" height="206" fill="#fff"/>
+<rect x="736" y="76" width="70" height="10" rx="3" fill="#161a33"/><rect x="736" y="100" width="122" height="34" rx="6" fill="#dfe4ff"/>
+<rect x="736" y="148" width="200" height="12" rx="3" fill="#2b3df0"/><rect x="736" y="172" width="110" height="8" rx="3" fill="#c7cbe0"/><rect x="736" y="188" width="90" height="8" rx="3" fill="#c7cbe0"/>
+<rect x="822" y="58" width="50" height="206" fill="url(#edge)"/></g>
+<path d="M872 50v-14M872 36h-40" fill="none" stroke="#f2461f" stroke-width="2" stroke-linecap="round"/>
+<rect x="898" y="130" width="62" height="28" rx="9" fill="#f2461f"/><text x="929" y="149" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">+120 px</text>
 </svg>
